@@ -256,7 +256,7 @@ td:first-child,th:first-child{width:58px;padding-left:16px;font-size:13px;color:
 </style>
 <section id="consult">
   <div class="eb">겨울특강 신청</div>
-  <h2>세 가지만 적어 주세요</h2>
+  <h2>아래만 적어 주세요</h2>
   <div class="card form" id="form">
     <span class="lb">신청할 반</span>
     <div class="row" id="cls"></div>
@@ -265,7 +265,9 @@ td:first-child,th:first-child{width:58px;padding-left:16px;font-size:13px;color:
     <input id="kid" type="text" autocomplete="off" placeholder="예: 김식스" maxlength="20">
     <span class="lb">학년</span>
     <div class="row" id="grade"></div>
-    <div id="telbox">
+    <span class="lb">잉글리쉬 식스에 다니고 있나요?</span>
+    <div class="row" id="who"></div>
+    <div id="telbox" hidden>
       <label class="lb" for="tel">연락처</label>
       <input id="tel" type="tel" inputmode="numeric" autocomplete="tel" placeholder="숫자만 적어 주세요" maxlength="13">
       <p class="hint">연락처를 적어 주시면 저희가 바로 연락드리겠습니다.</p>
@@ -297,15 +299,18 @@ window.SHEET_ID = '14jnb8dGSjv8wp2ekJpKLdWeoHua3FuX1yN3knOxh5mw';
 const OFFLINE = '온라인 신청은 준비 중입니다.\n전화 02-979-0582로 신청해 주세요.';
 const CLS = ['다독반','문법반','두 반 모두'];
 const GRADES = ['초1','초2','초3','초4','초5','초6'];
-// 재원생 카톡용 링크(주소 끝에 ?jaewon)는 연락처를 받지 않습니다
-const JAEWON = /[?&]jaewon\b/.test(location.search);
-let state = {cls:'',kid:'',grade:'',tel:'',agree:false,done:false};
+// 재원생은 연락처 없이 바로 신청, 처음 오는 분만 연락처를 받습니다
+const WHO = ['다니고 있어요','처음이에요'];
+let state = {cls:'',kid:'',grade:'',who:'',tel:'',agree:false,done:false};
+const isNew = () => state.who === WHO[1];
 const $ = s => document.querySelector(s);
 
 function render(){
   document.querySelectorAll('#cls button').forEach(b=>b.classList.toggle('on', b.textContent===state.cls));
   document.querySelectorAll('#grade button').forEach(b=>b.classList.toggle('on', b.textContent===state.grade));
-  if(state.done) $('#form').innerHTML = '<div class="done">신청됐습니다.<br>'+(JAEWON?'확인 후 안내드릴게요.':'저희가 바로 연락드리겠습니다.')+'</div>';
+  document.querySelectorAll('#who button').forEach(b=>b.classList.toggle('on', b.textContent===state.who));
+  if($('#telbox')) $('#telbox').hidden = !isNew();
+  if(state.done) $('#form').innerHTML = '<div class="done">신청됐습니다.<br>'+(state.sentNew?'저희가 바로 연락드리겠습니다.':'확인 후 안내드릴게요.')+'</div>';
 }
 function fill(box, list, key){
   list.forEach(t=>{
@@ -316,10 +321,10 @@ function fill(box, list, key){
 }
 function start(saved){
   Object.assign(state, saved||{});
-  fill('#cls', CLS, 'cls'); fill('#grade', GRADES, 'grade');
+  fill('#cls', CLS, 'cls'); fill('#grade', GRADES, 'grade'); fill('#who', WHO, 'who');
   $('#kid').value=state.kid; $('#kid').oninput=e=>state.kid=e.target.value;
-  if(JAEWON){ $('#telbox').remove(); $('#consult h2').textContent='세 가지만 적어 주세요'; }
-  else{ $('#consult h2').textContent='네 가지만 적어 주세요'; $('#tel').value=state.tel; $('#tel').oninput=e=>state.tel=e.target.value; $('#agree').checked=state.agree; $('#agree').onchange=e=>state.agree=e.target.checked; }
+  $('#tel').value=state.tel; $('#tel').oninput=e=>state.tel=e.target.value;
+  $('#agree').checked=state.agree; $('#agree').onchange=e=>state.agree=e.target.checked;
   $('#send').onclick=send;
   $('#go').onclick=()=>$('#consult').scrollIntoView({behavior:'smooth'});
   render();
@@ -329,15 +334,17 @@ async function send(){
   if(!state.cls){ msg.textContent='신청할 반을 골라 주세요.'; return; }
   if(!kid){ msg.textContent='아이 이름을 적어 주세요.'; return; }
   if(!state.grade){ msg.textContent='학년을 골라 주세요.'; return; }
-  const tel = JAEWON ? '' : state.tel.replace(/\D/g,'');
-  if(!JAEWON){
+  if(!state.who){ msg.textContent='학원에 다니고 있는지 골라 주세요.'; return; }
+  if(isNew() && state.cls!=='다독반'){ msg.textContent='문법반은 재원생만 신청할 수 있어요. 다독반으로 골라 주세요.'; return; }
+  const tel = isNew() ? state.tel.replace(/\D/g,'') : '';
+  if(isNew()){
     if(tel.length<10 || tel.length>11){ msg.textContent='연락처를 숫자 10~11자리로 적어 주세요.'; return; }
     if(!state.agree){ msg.textContent='연락처 수집 동의에 체크해 주세요.'; return; }
   }
   if(!window.LEAD_URL || !window.SHEET_ID){ msg.textContent=OFFLINE; return; }
   try{
-    await fetch(window.LEAD_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body:JSON.stringify({sheetId:window.SHEET_ID,fields:{'구분':JAEWON?'재원생(카톡)':'블로그','신청 반':state.cls,'아이 이름':kid,'학년':state.grade,'연락처':tel,'페이지':location.href}})});
-    state.done=true; state.kid=''; state.tel=''; render();
+    await fetch(window.LEAD_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body:JSON.stringify({sheetId:window.SHEET_ID,fields:{'구분':isNew()?'신규':'재원생','신청 반':state.cls,'아이 이름':kid,'학년':state.grade,'연락처':tel,'페이지':location.href}})});
+    state.sentNew=isNew(); state.done=true; state.kid=''; state.tel=''; render();
   }catch(e){ msg.textContent='지금은 신청을 받을 수 없습니다. 잠시 후 다시 시도해 주세요.'; }
 }
 window.claude?.hot?.snapshot(()=>state);
