@@ -336,11 +336,20 @@ body{font-family:Pretendard,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",
 </section>
 <section class="pg">
  <h2 class="h hc">저녁 정규 수업은<br><em>평소대로</em> 진행됩니다</h2>
- <div class="tb cc">
-   <div class="th"><span>겨울특강</span><span>저녁 정규 수업</span></div>
-   <div><span>학년별 집중 학습</span><span>평소 교육과정 유지</span></div>
-   <div><span>중1 어휘·기본기</span><span>어휘 · 문법</span></div>
-   <div><span>중2·중3<br>고등 모의고사</span><span>읽기 · 듣기</span></div>
+ <style>
+.tb.mg{display:grid;grid-template-columns:1fr 1fr}
+.tb.mg>span{display:flex;align-items:center;justify-content:center;text-align:center;border-left:0;border-top:1px solid var(--line)}
+.tb.mg>.r{border-left:1px solid var(--line)}
+.tb.mg>.th{background:var(--navy);color:#fff;font-weight:800;font-size:14px;border-top:0}
+.tb.mg>.sp{grid-row:span 2;flex-direction:column;gap:4px;background:var(--tint)}
+.tb.mg>.sp small{font-size:13.5px;font-weight:700;color:var(--blue)}
+.tb.mg>.sp b{font-size:17px;line-height:1.45;font-weight:800;color:var(--navy)}
+</style>
+<div class="tb mg">
+   <span class="th">겨울특강</span><span class="th r">저녁 정규 수업</span>
+   <span>학년별 집중 학습</span><span class="r">평소 교육과정 유지</span>
+   <span>중1 어휘·기본기</span><span class="r sp"><small>중1·중2·중3 모두</small><b>어휘 · 문법<br>읽기 · 듣기</b></span>
+   <span>중2·중3<br>고등 모의고사</span>
  </div>
 </section>
 <section class="pg w">
